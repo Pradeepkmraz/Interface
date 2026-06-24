@@ -1,0 +1,330 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ZED-F Language Insight</title>
+    <style>
+        :root {
+            color-scheme: light;
+        }
+
+        * { box-sizing: border-box; }
+
+        body {
+            margin: 0;
+            min-height: 100vh;
+            display: grid;
+            place-items: center;
+            padding: 24px;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #f7efff 0%, #e8f6f0 45%, #fff6df 100%);
+            color: #233142;
+        }
+
+        .panel {
+            width: min(100%, 760px);
+            background: rgba(255, 255, 255, 0.92);
+            backdrop-filter: blur(14px);
+            border: 1px solid rgba(255, 255, 255, 0.75);
+            border-radius: 24px;
+            box-shadow: 0 20px 60px rgba(35, 49, 66, 0.14);
+            overflow: hidden;
+        }
+
+        .hero {
+            padding: 32px 32px 20px;
+            background: linear-gradient(90deg, #5d6dff, #6fcf97);
+            color: white;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .hero h1 {
+            margin: 0 0 8px;
+            font-size: clamp(1.7rem, 3vw, 2.3rem);
+            font-weight: 700;
+            display: inline-flex;
+            align-items: center;
+            gap: 10px;
+            cursor: pointer;
+            transition: transform 0.25s ease, text-shadow 0.25s ease, color 0.25s ease;
+            position: relative;
+        }
+
+        .hero h1:hover {
+            color: #7a1843;
+            transform: translateY(-3px) scale(1.03);
+            text-shadow: 0 8px 24px rgba(255, 111, 145, 0.25);
+        }
+
+        .hero h1::after {
+            content: '♡';
+            font-size: 1.1rem;
+            opacity: 0;
+            transform: translateY(6px) scale(0.7);
+            transition: all 0.25s ease;
+            color: #ff9f43;
+            text-shadow: 0 0 10px rgba(255, 159, 67, 0.35);
+        }
+
+        .hero h1:hover::after {
+            opacity: 1;
+            transform: translateY(0) scale(1);
+        }
+
+        .heart-bubble {
+            position: fixed;
+            left: 0;
+            top: 0;
+            font-size: var(--size, 1rem);
+            color: var(--color, #ff6f91);
+            pointer-events: none;
+            user-select: none;
+            opacity: 0;
+            z-index: 20;
+            text-shadow: 0 0 10px rgba(255,255,255,0.45);
+            animation: heart-bubble-float 1.1s cubic-bezier(0.17, 0.84, 0.44, 1) forwards;
+        }
+
+        @keyframes heart-bubble-float {
+            0% {
+                opacity: 0;
+                transform: translate3d(0, 0, 0) scale(0.4);
+            }
+            20% {
+                opacity: 1;
+                transform: translate3d(0, -10px, 0) scale(1);
+            }
+            100% {
+                opacity: 0;
+                transform: translate3d(var(--drift-x), var(--drift-y), 0) scale(1.35);
+            }
+        }
+
+        .hero p {
+            margin: 0;
+            max-width: 620px;
+            line-height: 1.65;
+            font-size: 1rem;
+            opacity: 0.96;
+        }
+
+        .content {
+            padding: 28px 32px 32px;
+        }
+
+        .intro {
+            margin-bottom: 20px;
+            color: #4a5766;
+            line-height: 1.7;
+            font-size: 1rem;
+        }
+
+        .field {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+
+        textarea {
+            width: 100%;
+            min-height: 125px;
+            padding: 16px 18px;
+            border: 1px solid #dfe7ea;
+            border-radius: 16px;
+            resize: vertical;
+            font-size: 1rem;
+            line-height: 1.6;
+            background: #fcfdff;
+            box-shadow: inset 0 1px 4px rgba(0, 0, 0, 0.03);
+            transition: border-color 0.2s ease, box-shadow 0.2s ease;
+        }
+
+        textarea:focus {
+            outline: none;
+            border-color: #6f7dff;
+            box-shadow: 0 0 0 4px rgba(111, 125, 255, 0.15);
+        }
+
+        .actions {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 12px;
+            align-items: center;
+        }
+
+        button {
+            border: none;
+            padding: 12px 20px;
+            border-radius: 999px;
+            font-weight: 700;
+            cursor: pointer;
+            color: white;
+            background: linear-gradient(90deg, #5d6dff, #4ecb93);
+            box-shadow: 0 12px 25px rgba(93, 109, 255, 0.25);
+            transition: transform 0.2s ease, box-shadow 0.2s ease;
+        }
+
+        .music-btn {
+            background: linear-gradient(90deg, #ff8fa3, #ffbf69);
+            box-shadow: 0 10px 22px rgba(255, 143, 163, 0.22);
+        }
+
+        button:hover {
+            transform: translateY(-1px);
+            box-shadow: 0 14px 28px rgba(93, 109, 255, 0.3);
+        }
+
+        .hint {
+            font-size: 0.95rem;
+            color: #667085;
+        }
+
+        .result-box {
+            margin-top: 20px;
+            padding: 16px 18px;
+            border-radius: 18px;
+            display: none;
+            border: 1px solid transparent;
+            background: #f8fbff;
+            color: #233142;
+            line-height: 1.7;
+            box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.04);
+        }
+
+        .result-box .label {
+            display: block;
+            font-size: 0.78rem;
+            letter-spacing: 0.2em;
+            text-transform: uppercase;
+            margin-bottom: 6px;
+            color: #6b7a90;
+        }
+
+        .result-box .text {
+            font-size: 1.08rem;
+            font-family: 'Georgia', 'Times New Roman', serif;
+            font-style: italic;
+            letter-spacing: 0.03em;
+        }
+
+        .success {
+            border-color: #cfeadf;
+            background: linear-gradient(135deg, #f3fff6, #e9fdf0);
+            color: #2d5b40;
+        }
+
+        .error {
+            border-color: #f2d6d6;
+            background: linear-gradient(135deg, #fff7f7, #fdecec);
+            color: #8a2f2f;
+        }
+
+        .examples {
+            margin-top: 18px;
+            padding: 12px 14px;
+            border-radius: 14px;
+            background: #f7f8fc;
+            color: #5b6472;
+            font-size: 0.95rem;
+        }
+
+        .examples strong {
+            color: #344256;
+        }
+    </style>
+</head>
+<body>
+    <div class="panel">
+        <div class="hero">
+            <h1>🌿 ZED-F Language Insight</h1>
+            <p>Discover the character of your text with a calm, elegant interface that turns each result into a polished, flowing reflection.</p>
+        </div>
+
+        <div class="content">
+            <p class="intro">Write a sentence, phrase, or paragraph below. The tool will guide you toward the language with a softer, more refined presentation that feels natural and continuous.</p>
+
+            <div class="field">
+                <textarea id="textInput" placeholder="Type or paste your sentence here..."></textarea>
+                <div class="actions">
+                    <button onclick="detectLanguage()">Detect Language</button>
+                    <span class="hint">Try something poetic, formal, or conversational.</span>
+                </div>
+            </div>
+
+            <div id="result" class="result-box"></div>
+
+            <div class="examples">
+                <strong>Example ideas:</strong> Bonjour, je m'appelle Lina. / Hola, ¿cómo estás hoy? / This is a wonderful sentence for a graceful reading.
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const titleHeading = document.querySelector('.hero h1');
+
+        if (titleHeading) {
+            titleHeading.addEventListener('mouseenter', (event) => {
+                const colors = ['#ff6f91', '#ff9f43', '#ff5d8f', '#ffd166', '#ff7aa2', '#ffb347', '#ffa6c1'];
+                const startX = event.clientX;
+                const startY = event.clientY;
+
+                for (let i = 0; i < 10; i++) {
+                    const bubble = document.createElement('span');
+                    bubble.className = 'heart-bubble';
+                    bubble.textContent = '♥';
+                    bubble.style.left = `${startX}px`;
+                    bubble.style.top = `${startY}px`;
+                    bubble.style.setProperty('--color', colors[Math.floor(Math.random() * colors.length)]);
+                    bubble.style.setProperty('--size', `${0.9 + Math.random() * 0.8}rem`);
+                    bubble.style.setProperty('--drift-x', `${(Math.random() - 0.5) * 180}px`);
+                    bubble.style.setProperty('--drift-y', `${-140 - Math.random() * 90}px`);
+                    document.body.appendChild(bubble);
+
+                    setTimeout(() => bubble.remove(), 1100);
+                }
+            });
+        }
+
+        async function detectLanguage() {
+            const text = document.getElementById('textInput').value;
+            const resultBox = document.getElementById('result');
+
+            if (!text.trim()) {
+                resultBox.style.display = 'block';
+                resultBox.className = 'result-box error';
+                resultBox.innerHTML = '<span class="label">Notice</span><div class="text">Please enter a few words first so the insight can unfold smoothly.</div>';
+                return;
+            }
+
+            resultBox.style.display = 'block';
+            resultBox.className = 'result-box';
+            resultBox.innerHTML = '<span class="label">Reading</span><div class="text">Analyzing your text with care...</div>';
+
+            try {
+                const API_URL = 'http://127.0.0.1:5000';
+
+                const response = await fetch(API_URL, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ text: text })
+                });
+
+                const data = await response.json();
+
+                if (response.ok) {
+                    resultBox.classList.add('success');
+                    resultBox.innerHTML = `<span class="label">Streamlined Insight</span><div class="text">The language appears to be ${data.language}.</div>`;
+                } else {
+                    resultBox.classList.add('error');
+                    resultBox.innerHTML = `<span class="label">Notice</span><div class="text">${data.error || 'The request could not be completed.'}</div>`;
+                }
+            } catch (err) {
+                resultBox.classList.add('error');
+                resultBox.innerHTML = '<span class="label">Notice</span><div class="text">The connection to the service is not available right now.</div>';
+            }
+        }
+    </script>
+</body>
+</html>
